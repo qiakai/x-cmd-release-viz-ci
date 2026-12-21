@@ -1,4 +1,4 @@
-name: x-cmd release compat matrix
+name: x-cmd v0.11.1 release compat & bench
 on:
   workflow_dispatch:
     inputs:
@@ -15,6 +15,7 @@ env:
 jobs:
   containers:
     runs-on: ubuntu-latest
+    timeout-minutes: 12
     strategy:
       fail-fast: false
       matrix:
@@ -24,51 +25,65 @@ jobs:
           - { name: alpine-3.20, image: alpine:3.20 }
     steps:
       - uses: actions/checkout@v4
-      - name: Run compat probe in ${{ matrix.name }}
+      - name: Test v0.11.1 changes & bench in ${{ matrix.name }}
         env:
           IMAGE: ${{ matrix.image }}
           TAG: ${{ matrix.name }}
         run: |
-          docker run --rm -e XCMD_VERSION -e TAG -v "$PWD:/work" -w /work "$IMAGE" sh -c '
+          docker run --rm -e XCMD_VERSION -e TAG -e RUNNER_OS=Linux -v "$PWD:/work" -w /work "$IMAGE" sh -c '
             set -e
             if [ -f /etc/alpine-release ]; then
-              apk add --no-cache bash python3 curl tar >/dev/null
+              apk add --no-cache bash git python3 curl tar >/dev/null
             else
-              apt-get update -qq && apt-get install -y -qq bash python3 curl ca-certificates tar >/dev/null
+              apt-get update -qq && apt-get install -y -qq bash git python3 curl ca-certificates tar >/dev/null
             fi
             export HOME=/tmp/xhome && mkdir -p "$HOME"
             curl -fsSL https://get.x-cmd.com | ___X_CMD_TOINSTALL_VERSION="${XCMD_VERSION:-v0.11.1}" sh
             for sh in bash dash ash; do
               command -v $sh >/dev/null 2>&1 || continue
-              $sh /work/run_compat.sh "/work/result-$TAG-$sh.json" 30 || true
+              sh /work/test_v0111_changes.sh "/work/changes-$TAG-$sh.json" || true
+              bash /work/bench_coldstart.sh "/work/bench-$TAG-$sh.json" 50 || true
             done
           '
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: compat-${{ matrix.name }}
-          path: result-*.json
+          name: v0111-${{ matrix.name }}
+          path: |
+            changes-*.json
+            bench-*.json
           if-no-files-found: warn
 
   runners:
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    continue-on-error: ${{ matrix.experimental }}
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-13, macos-14, windows-latest]
+        include:
+          - { os: windows-latest, experimental: false }
+          - { os: macos-13, experimental: true }
+          - { os: macos-14, experimental: true }
     steps:
       - uses: actions/checkout@v4
-      - name: Run compat probe (bash / zsh)
+      - name: Test v0.11.1 changes & bench on ${{ matrix.os }}
         shell: bash
+        env:
+          TAG: ${{ matrix.os }}
+          RUNNER_OS: ${{ runner.os }}
         run: |
           curl -fsSL https://get.x-cmd.com | ___X_CMD_TOINSTALL_VERSION="${XCMD_VERSION:-v0.11.1}" sh
           for sh in bash zsh; do
             command -v $sh >/dev/null 2>&1 || continue
-            $sh run_compat.sh "result-${{ matrix.os }}-$sh.json" 30 || true
+            $sh test_v0111_changes.sh "changes-$TAG-$sh.json" || true
+            bash bench_coldstart.sh "bench-$TAG-$sh.json" 50 || true
           done
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: compat-${{ matrix.os }}
-          path: result-*.json
+          name: v0111-${{ matrix.os }}
+          path: |
+            changes-*.json
+            bench-*.json
           if-no-files-found: warn
