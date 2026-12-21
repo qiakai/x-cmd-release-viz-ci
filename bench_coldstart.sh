@@ -19,7 +19,10 @@ python3 - "$OUT" "$N" "$ROOT" "$cur_shell" "$WORK" <<'PY'
 import json, os, platform, subprocess, sys, time
 
 out_path, n, root, cur_shell, work = sys.argv[1], int(sys.argv[2]), sys.argv[3], sys.argv[4], sys.argv[5]
-clean_env = {"HOME": os.environ["HOME"], "PATH": os.environ.get("PATH", "/usr/bin:/bin"), "LC_ALL": "C"}
+clean_env = {"HOME": os.environ["HOME"], "PATH": os.environ.get("PATH", "/usr/bin:/bin"), "LC_ALL": "C.UTF-8"}
+for k in ("SYSTEMROOT", "SystemRoot", "COMSPEC", "ComSpec", "MSYSTEM", "TEMP", "TMP", "USERPROFILE", "PROGRAMFILES", "ProgramFiles", "WINDIR", "windir"):
+    if k in os.environ:
+        clean_env[k] = os.environ[k]
 
 def stats(vals):
     vals = sorted(vals)
