@@ -73,10 +73,11 @@ init = bench(sh_cmd + [f". '{root}/X'"])
 nihao = bench(sh_cmd + [f". '{root}/X'; x nihao >/dev/null"])
 repo_help = bench(sh_cmd + [f". '{root}/X'; x repo -h >/dev/null"])
 
-import glob
 phases = {}
 probe_file = os.path.join(work, "xrc_probe")
-cands = sorted(glob.glob(os.path.join(root, "v", "*", "mod", "xrc", "latest")))
+vdir = os.path.join(root, "v")
+cands = [os.path.join(vdir, d, "mod", "xrc", "latest") for d in sorted(os.listdir(vdir))] if os.path.isdir(vdir) else []
+cands = [p for p in cands if os.path.isfile(p)]
 code = cands[0] if cands else os.path.join(root, "mod", "xrc", "latest")
 code_root = os.path.dirname(os.path.dirname(os.path.dirname(code))) if "/v/" in code else root
 code_ver = os.path.basename(code_root)
