@@ -1,0 +1,65 @@
+name: x-cmd release compat matrix
+on:
+  workflow_dispatch:
+    inputs:
+      xcmd_version:
+        description: 'x-cmd version tag to test'
+        required: false
+        default: 'v0.11.1'
+  push:
+    branches: [main]
+
+jobs:
+  containers:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        image: [ubuntu:24.04, debian:bookworm-slim, alpine:3.20]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run compat probe in ${{ matrix.image }}
+        run: |
+          docker run --rm -v "$PWD:/work" -w /work "${{ matrix.image }}" sh -c '
+            set -e
+            if [ -f /etc/alpine-release ]; then
+              apk add --no-cache bash python3 curl tar >/dev/null
+            else
+              apt-get update -qq && apt-get install -y -qq bash python3 curl ca-certificates tar >/dev/null
+            fi
+            export HOME=/tmp/xhome && mkdir -p "$HOME"
+            curl -fsSL https://get.x-cmd.com | ___X_CMD_TOINSTALL_VERSION=${{ inputs.xcmd_version || "v0.11.1" }} sh
+            for sh in bash dash ash; do
+              command -v $sh >/dev/null 2>&1 || continue
+              $sh /work/run_compat.sh /work/result-${{ matrix.image }}-$sh.json 30 || true
+            done
+          '
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: compat-${{ matrix.image }}
+          path: result-*.json
+          if-no-files-found: warn
+
+  runners:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-13, macos-14, windows-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run compat probe (bash / zsh)
+        shell: bash
+        run: |
+          curl -fsSL https://get.x-cmd.com | ___X_CMD_TOINSTALL_VERSION=${{ inputs.xcmd_version || "v0.11.1" }} sh
+          for sh in bash zsh; do
+            command -v $sh >/dev/null 2>&1 || continue
+            $sh run_compat.sh "result-${{ matrix.os }}-$sh.json" 30 || true
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: compat-${{ matrix.os }}
+          path: result-*.json
+          if-no-files-found: warn
