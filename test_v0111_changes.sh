@@ -11,7 +11,7 @@ trap 'rm -rf "$WORK"' EXIT INT TERM
 
 if [ -n "${BASH_VERSION:-}" ]; then cur_shell=bash
 elif [ -n "${ZSH_VERSION:-}" ]; then cur_shell=zsh
-elif [ "${RANDOM:-}" = "${RANDOM:-}" ]; then cur_shell=dash
+elif [ -z "${RANDOM+x}" ]; then cur_shell=dash
 else cur_shell=ash; fi
 
 # shellcheck disable=SC1091

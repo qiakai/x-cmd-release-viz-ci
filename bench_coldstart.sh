@@ -9,7 +9,7 @@ ROOT="${___X_CMD_ROOT:-$HOME/.x-cmd.root}"
 if [ -n "${3:-}" ]; then cur_shell="$3"
 elif [ -n "${BASH_VERSION:-}" ]; then cur_shell=bash
 elif [ -n "${ZSH_VERSION:-}" ]; then cur_shell=zsh
-elif [ "${RANDOM:-}" = "${RANDOM:-}" ]; then cur_shell=dash
+elif [ -z "${RANDOM+x}" ]; then cur_shell=dash
 else cur_shell=ash; fi
 
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/xcmd_bench.XXXXXX")"

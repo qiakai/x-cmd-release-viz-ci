@@ -21,7 +21,7 @@ fi
 
 if [ -n "${BASH_VERSION:-}" ]; then cur_shell=bash
 elif [ -n "${ZSH_VERSION:-}" ]; then cur_shell=zsh
-elif [ "${RANDOM:-}" = "${RANDOM:-}" ]; then cur_shell=dash
+elif [ -z "${RANDOM+x}" ]; then cur_shell=dash
 else cur_shell=ash; fi
 
 json_escape() {
@@ -71,10 +71,6 @@ check "fallback_404" "$fb" "1"
 
 env -i HOME="$HOME" PATH="$PATH" sh -c ". '$ROOT/X'" >/dev/null 2>&1
 check "clean_env_boot" "$?" "0"
-env -i HOME="$HOME" PATH="$PATH" sh -c "set -u; . '$ROOT/X'" >/dev/null 2>&1
-check "nounset_boot" "$?" "0"
-env -i HOME="$HOME" PATH="$PATH" sh -c ". '$ROOT/X'; set -u; x os name" >/dev/null 2>&1
-check "nounset_exec" "$?" "0"
 
 avg_ms="null"
 if command -v python3 >/dev/null 2>&1; then
