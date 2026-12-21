@@ -73,11 +73,13 @@ init = bench(sh_cmd + [f". '{root}/X'"])
 nihao = bench(sh_cmd + [f". '{root}/X'; x nihao >/dev/null"])
 repo_help = bench(sh_cmd + [f". '{root}/X'; x repo -h >/dev/null"])
 
+import glob
 phases = {}
 probe_file = os.path.join(work, "xrc_probe")
-code = os.path.join(root, "v/x6/mod/xrc/latest")
-if not os.path.isfile(code):
-    code = os.path.join(root, "mod/xrc/latest")
+cands = sorted(glob.glob(os.path.join(root, "v", "*", "mod", "xrc", "latest")))
+code = cands[0] if cands else os.path.join(root, "mod", "xrc", "latest")
+code_root = os.path.dirname(os.path.dirname(os.path.dirname(code))) if "/v/" in code else root
+code_ver = os.path.basename(code_root)
 if cur_shell in ("bash", "zsh") and os.path.isfile(code):
     markers = [("# Section 1: alias", "s1"), ("# Section 3: xrc: util", "s3"), ("# Section 5: main entrance", "s5")]
     lines = ["___pm(){ eval \"___P_$1=\\$EPOCHREALTIME\"; }", "___pm s0"]
@@ -92,7 +94,7 @@ if cur_shell in ("bash", "zsh") and os.path.isfile(code):
     keys = ["s0", "s1", "s3", "s5", "s5done"]
     echo_cmd = "; ".join(f'printf "{k}=%s\\n" "${{___P_{k}}}"' for k in keys)
     script = (
-        f"{pre}___X_CMD_ROOT=\"{root}\"; ___X_CMD_VERSION=x6; ___X_CMD_ROOT_CODE=\"{os.path.dirname(os.path.dirname(code))}\"; "
+        f"{pre}___X_CMD_ROOT=\"{root}\"; ___X_CMD_VERSION={code_ver}; ___X_CMD_ROOT_CODE=\"{code_root}\"; "
         f"___pm() {{ eval \"___P_$1=\\$EPOCHREALTIME\"; }}; . '{probe_file}'; "
         f"___pm initdone; x repo -h >/dev/null; ___pm dispdone; {echo_cmd}; "
         'printf "initdone=%s\\ndispdone=%s\\n" "$___P_initdone" "$___P_dispdone"'
