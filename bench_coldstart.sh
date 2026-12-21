@@ -48,9 +48,20 @@ def bench(cmd, parse=None):
                 phase_acc.setdefault(pname, []).append(val)
     return stats(vals), {k: stats(v) for k, v in phase_acc.items()}
 
+import shutil
+def resolve_bin(name):
+    p = shutil.which(name)
+    if p and (os.name == "nt" or "MSYSTEM" in os.environ) and name in ("bash", "sh"):
+        cp = subprocess.run(["cygpath", "-w", p], capture_output=True, text=True)
+        if cp.returncode == 0 and cp.stdout.strip():
+            return cp.stdout.strip()
+    return p or name
+
+BASH_BIN = resolve_bin("bash")
+
 def sh_cmd_for(sh):
-    if sh == "bash": return ["bash", "--noprofile", "--norc", "-c"]
-    if sh == "zsh": return ["zsh", "-f", "-c"]
+    if sh == "bash": return [BASH_BIN, "--noprofile", "--norc", "-c"]
+    if sh == "zsh": return [resolve_bin("zsh"), "-f", "-c"]
     if sh == "ash":
         has_bb = subprocess.run(["sh", "-c", "command -v busybox"], capture_output=True).returncode == 0
         return ["busybox", "ash", "-c"] if has_bb else ["ash", "-c"]
