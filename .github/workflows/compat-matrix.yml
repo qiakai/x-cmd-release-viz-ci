@@ -41,7 +41,7 @@ jobs:
             curl -fsSL https://get.x-cmd.com | ___X_CMD_TOINSTALL_VERSION="${XCMD_VERSION:-v0.11.1}" sh
             for sh in bash dash ash; do
               command -v $sh >/dev/null 2>&1 || continue
-              sh /work/test_v0111_changes.sh "/work/changes-$TAG-$sh.json" || true
+              $sh /work/test_v0111_changes.sh "/work/changes-$TAG-$sh.json" || true
               bash /work/bench_coldstart.sh "/work/bench-$TAG-$sh.json" 50 "$sh" || true
             done
           '
