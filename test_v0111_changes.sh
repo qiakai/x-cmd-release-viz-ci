@@ -170,25 +170,30 @@ else record "claude_setting" "false" "x claude setting project-root check failed
 t0="$(now_ms)"
 case "$(uname -s)" in
     MINGW*|MSYS*|CYGWIN*)
+        probe_log="$WORK/win_probe.log"
         (
-            bat="$ROOT/v/x6/mod/x-cmd/lib/bin/___x_cmdexe.bat"
-            [ -f "$bat" ] || bat="$ROOT/mod/x-cmd/lib/bin/___x_cmdexe.bat"
-            [ -f "$bat" ] || exit 1
+            bat="$___X_CMD_ROOT_CODE/mod/x-cmd/lib/bin/___x_cmdexe.bat"
+            [ -f "$bat" ] || bat="$(dirname "$ROOT/X")/mod/x-cmd/lib/bin/___x_cmdexe.bat"
+            [ -f "$bat" ] || { echo "bat not found under $___X_CMD_ROOT_CODE" >&2; exit 1; }
             sb="$WORK/winhome/scoop/apps/git/current/bin"
-            mkdir -p "$sb" "$WORK/winhome/.x-cmd.root/bin" "$WORK/empty_pf"
-            cp "$(command -v bash).exe" "$sb/bash.exe" 2>/dev/null || cp "$(command -v bash)" "$sb/bash.exe"
-            msys_dll="$(dirname "$(command -v bash)")/msys-2.0.dll"
+            mkdir -p "$sb" "$WORK/winhome/.x-cmd.root/bin" "$WORK/empty_pf" || exit 2
+            bash_bin="$(command -v bash)"
+            [ -f "$bash_bin.exe" ] && bash_bin="$bash_bin.exe"
+            cp "$bash_bin" "$sb/bash.exe" || exit 3
+            msys_dll="$(dirname "$bash_bin")/msys-2.0.dll"
             [ -f "$msys_dll" ] || msys_dll="/usr/bin/msys-2.0.dll"
-            cp "$msys_dll" "$sb/msys-2.0.dll" || exit 2
+            cp "$msys_dll" "$sb/msys-2.0.dll" || exit 4
             printf '#!/bin/sh\necho SCOOP_PROBE_OK\n' > "$WORK/winhome/.x-cmd.root/bin/___x_cmdexe"
-            win_bat="$(cygpath -w "$bat" 2>/dev/null || printf '%s' "$bat")"
-            out="$(PROGRAMFILES='' LOCALAPPDATA='' SCOOP='' SCOOP_GLOBAL='' USERPROFILE="$(cygpath -w "$WORK/winhome")" cmd.exe //c "$win_bat" 2>&1)"
-            printf '%s' "$out" | grep -q 'SCOOP_PROBE_OK' || { printf '%s\n' "$out" >&2; exit 3; }
-        )
+            win_bat="$(cygpath -w "$bat")" || exit 5
+            win_home="$(cygpath -w "$WORK/winhome")" || exit 6
+            PROGRAMFILES='' LOCALAPPDATA='' SCOOP='' SCOOP_GLOBAL='' USERPROFILE="$win_home" cmd.exe //c "$win_bat" > "$probe_log" 2>&1 || exit 7
+            grep -q 'SCOOP_PROBE_OK' "$probe_log" || { cat "$probe_log" >&2; exit 8; }
+        ) 2> "$probe_log"
         rc=$?
         t1="$(now_ms)"; dms=$((t1 - t0))
+        err_detail="$(tr '\n' ' ' < "$probe_log" | head -c 140)"
         if [ "$rc" -eq 0 ]; then record "win_gitbash_probe" "true" "___x_cmdexe.bat: 识别 %USERPROFILE%\\scoop Git Bash + msys-2.0.dll 并执行成功（#529）" "$dms"
-        else record "win_gitbash_probe" "false" "scoop Git Bash probe failed rc=$rc" "$dms"; fi
+        else record "win_gitbash_probe" "false" "scoop probe rc=$rc: $err_detail" "$dms"; fi
         ;;
     *)
         printf '  {"scenario":"win_gitbash_probe","ok":null,"skip":true,"detail":"Windows 专属场景，本 OS 不适用","ms":0},\n' >> "$TMP_CHECKS"

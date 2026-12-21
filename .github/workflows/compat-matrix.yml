@@ -42,7 +42,7 @@ jobs:
             for sh in bash dash ash; do
               command -v $sh >/dev/null 2>&1 || continue
               sh /work/test_v0111_changes.sh "/work/changes-$TAG-$sh.json" || true
-              bash /work/bench_coldstart.sh "/work/bench-$TAG-$sh.json" 50 || true
+              bash /work/bench_coldstart.sh "/work/bench-$TAG-$sh.json" 50 "$sh" || true
             done
           '
       - uses: actions/upload-artifact@v4
@@ -77,7 +77,7 @@ jobs:
           for sh in bash zsh; do
             command -v $sh >/dev/null 2>&1 || continue
             $sh test_v0111_changes.sh "changes-$TAG-$sh.json" || true
-            bash bench_coldstart.sh "bench-$TAG-$sh.json" 50 || true
+            bash bench_coldstart.sh "bench-$TAG-$sh.json" 50 "$sh" || true
           done
       - uses: actions/upload-artifact@v4
         if: always()
