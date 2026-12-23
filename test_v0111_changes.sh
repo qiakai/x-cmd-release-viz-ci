@@ -156,7 +156,9 @@ t0="$(now_ms)"
     [ -f "$WORK/proj/.claude/settings.local.json" ] || exit 3
     [ "$(cat "$HOME/.claude/settings.local.json")" = '{"decoy":true}' ] || exit 4
     got="$(x claude setting path 2>/dev/null)" || exit 5
-    [ "$got" = "$WORK/proj/.claude/settings.local.json" ] || { echo "path=$got" >&2; exit 6; }
+    # macOS /tmp is a symlink to /private/tmp: compare physically-resolved paths
+    realpath_p() { (cd "$(dirname "$1")" 2>/dev/null && printf '%s/%s\n' "$(pwd -P)" "$(basename "$1")"); }
+    [ "$(realpath_p "$got")" = "$(realpath_p "$WORK/proj/.claude/settings.local.json")" ] || { echo "path=$got" >&2; exit 6; }
     cd "$WORK/xproj/sub" || exit 7
     x claude setting init >/dev/null 2>&1 || exit 8
     [ -f "$WORK/xproj/.claude/settings.local.json" ] || exit 9
