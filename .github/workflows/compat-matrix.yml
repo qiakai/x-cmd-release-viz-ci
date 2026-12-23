@@ -63,8 +63,7 @@ jobs:
       matrix:
         include:
           - { os: windows-latest, experimental: false }
-          - { os: macos-13, experimental: true }
-          - { os: macos-14, experimental: true }
+          - { os: macos-latest, experimental: false }
     steps:
       - uses: actions/checkout@v4
       - name: Test v0.11.1 changes & bench on ${{ matrix.os }}
